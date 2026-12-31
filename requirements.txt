@@ -1,0 +1,6 @@
+Flask
+mysql-connector-python
+Flask-Mail
+APScheduler
+Werkzeug
+gunicorn
