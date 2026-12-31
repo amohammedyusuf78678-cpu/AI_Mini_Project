@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Time Capsule</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e1b4b, #6d28d9, #a78bfa);
+            min-height: 100vh;
+            margin: 0;
+            padding: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            padding: 35px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+
+        .icon { font-size: 55px; }
+        h1 { color: #5b21b6; font-size: 28px; }
+        .subtitle { color: #777; line-height: 1.6; }
+
+        textarea, input {
+            width: 100%;
+            padding: 13px;
+            border: 2px solid #ddd6fe;
+            border-radius: 10px;
+            font-size: 15px;
+            margin-top: 12px;
+        }
+
+        textarea {
+            height: 130px;
+            resize: vertical;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            color: #444;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            background: linear-gradient(135deg, #7c3aed, #5b21b6);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .logout-link {
+            display: block;
+            margin-top: 18px;
+            color: #777;
+            text-decoration: none;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .countdown {
+            background: #f3e8ff;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 15px;
+        }
+
+        .countdown h3 {
+            color: #5b21b6;
+            margin-top: 0;
+        }
+
+        .timer {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .time-box {
+            background: white;
+            padding: 10px 5px;
+            border-radius: 10px;
+            flex: 1;
+        }
+
+        .time-box strong {
+            display: block;
+            color: #6d28d9;
+            font-size: 22px;
+        }
+
+        .time-box span {
+            font-size: 11px;
+            color: #777;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="icon">⏳</div>
+
+    <h1>Digital Time Capsule</h1>
+
+    <p class="subtitle">
+        Write a beautiful message today.
+        Let your future self discover it tomorrow. ❤️
+    </p>
+
+    <div class="countdown">
+        <h3>⏰ Your Time Capsule Countdown</h3>
+
+        <div class="timer">
+            <div class="time-box">
+                <strong id="days">00</strong>
+                <span>Days</span>
+            </div>
+
+            <div class="time-box">
+                <strong id="hours">00</strong>
+                <span>Hours</span>
+            </div>
+
+            <div class="time-box">
+                <strong id="minutes">00</strong>
+                <span>Minutes</span>
+            </div>
+
+            <div class="time-box">
+                <strong id="seconds">00</strong>
+                <span>Seconds</span>
+            </div>
+        </div>
+
+        <p id="countdown-message">Choose an opening date below.</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="success">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/" enctype="multipart/form-data">
+
+        <textarea name="message"
+            placeholder="Dear future me..."
+            required></textarea>
+
+        <label>📧 Email Address</label>
+        <input type="email" name="email"
+            placeholder="Enter your email address" required>
+
+        <label>📸 Attach Photos</label>
+        <input type="file" name="photos"
+            accept="image/*" multiple>
+
+        <label>📅 Choose your opening date</label>
+        <input type="date" name="open_date"
+            id="open_date" min="{{ today }}" required>
+
+        <button type="submit">💌 Save My Message</button>
+
+    </form>
+
+    <a href="/logout" class="logout-link">🔒 Logout</a>
+
+</div>
+
+<script>
+    const dateInput = document.getElementById("open_date");
+
+    let countdownInterval;
+
+    function startCountdown() {
+        clearInterval(countdownInterval);
+
+        const selectedDate = dateInput.value;
+
+        if (!selectedDate) {
+            document.getElementById("countdown-message").textContent =
+                "Choose an opening date below.";
+            return;
+        }
+
+        // Countdown to midnight at the beginning of the selected date.
+        const targetDate = new Date(selectedDate + "T00:00:00");
+
+        function updateCountdown() {
+            const now = new Date();
+            const difference = targetDate - now;
+
+            if (difference <= 0) {
+                document.getElementById("days").textContent = "00";
+                document.getElementById("hours").textContent = "00";
+                document.getElementById("minutes").textContent = "00";
+                document.getElementById("seconds").textContent = "00";
+
+                document.getElementById("countdown-message").textContent =
+                    "Your opening date has arrived! ❤️";
+
+                clearInterval(countdownInterval);
+                return;
+            }
+
+            const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+            const hours = Math.floor(
+                (difference / (1000 * 60 * 60)) % 24
+            );
+            const minutes = Math.floor(
+                (difference / (1000 * 60)) % 60
+            );
+            const seconds = Math.floor(
+                (difference / 1000) % 60
+            );
+
+            document.getElementById("days").textContent = days;
+            document.getElementById("hours").textContent =
+                String(hours).padStart(2, "0");
+            document.getElementById("minutes").textContent =
+                String(minutes).padStart(2, "0");
+            document.getElementById("seconds").textContent =
+                String(seconds).padStart(2, "0");
+
+            document.getElementById("countdown-message").textContent =
+                "Counting down to your special day ❤️";
+        }
+
+        updateCountdown();
+        countdownInterval = setInterval(updateCountdown, 1000);
+    }
+
+    dateInput.addEventListener("change", startCountdown);
+</script>
+
+</body>
+</html>
